@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schackklocka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14201f; --panel:#1c2c2b; --panel-on:#e9b44c; --ink:#e8efec; --ink-dim:#6f8885;
+  --ink-on:#1a1405; --warn:#ff6a4d; --line:#2c4240; --btn:#26403d; --btn-ink:#e8efec;
+  --accent:#e9b44c; --accent-ink:#1a1405;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ color-scheme:dark; } }
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#e8eeea; --panel:#d5e0db; --panel-on:#1d5c57; --ink:#14201f; --ink-dim:#6d827e;
+    --ink-on:#f4f7f2; --warn:#c8321a; --line:#b7c8c2; --btn:#c3d3cd; --btn-ink:#14201f;
+    --accent:#1d5c57; --accent-ink:#f4f7f2;
+  }
+}
+:root[data-theme="dark"]{ color-scheme:dark; }
+*,*::before,*::after{ box-sizing:inherit; }
+html{ height:100%; scroll-padding-top:env(safe-area-inset-top,0px); }
+body{
+  margin:0; min-height:100%; background:var(--bg); color:var(--ink);
+  font-family:"Oxanium",system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:flex; flex-direction:column; gap:14px; padding:14px;
+}
+.clocks{ flex:1; display:grid; grid-template-columns:1fr 1fr; gap:14px; min-height:260px; }
+.panel{
+  position:relative; overflow:hidden; border-radius:18px; background:var(--panel);
+  border:2px solid var(--line); color:var(--ink-dim);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  cursor:default; user-select:none; -webkit-user-select:none;
+  transition:background .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease,transform .35s ease;
+}
+.panel.on{
+  background:var(--panel-on); color:var(--ink-on); border-color:transparent;
+  box-shadow:0 0 0 0 transparent,0 18px 50px -18px var(--panel-on); cursor:pointer;
+}
+.panel.pulse{ animation:pulse .32s ease-out; }
+@keyframes pulse{ 0%{transform:scale(.97)} 60%{transform:scale(1.015)} 100%{transform:scale(1)} }
+.name{ font-size:clamp(1rem,2.4vw,1.4rem); font-weight:700; letter-spacing:.02em; }
+.time{
+  font-size:clamp(3rem,11vw,9rem); font-weight:800; line-height:1;
+  font-variant-numeric:tabular-nums; font-feature-settings:"tnum";
+}
+.state{ font-size:clamp(.85rem,1.8vw,1.1rem); font-weight:500; min-height:1.4em; }
+.pawn{ width:clamp(34px,6vw,60px); height:auto; stroke-width:2.5; stroke-linejoin:round; flex:none; }
+.pawn.w{ fill:#f7f2e6; stroke:#1a1405; }
+.pawn.b{ fill:#161616; stroke:#f7f2e6; }
+@media (max-width:640px){ .pawn{ width:32px; } }
+.bar{ position:absolute; left:0; bottom:0; height:8px; width:100%; background:currentColor; opacity:.35; transform-origin:left; transition:opacity .35s; }
+.panel.on .bar{ opacity:.55; }
+.panel.low.on .time{ animation:warn .8s ease-in-out infinite; }
+@keyframes warn{ 50%{ opacity:.45 } }
+.panel.out{ background:var(--warn); color:#fff; border-color:transparent; }
+.panel.out .bar{ opacity:0; }
+.controls{
+  display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:center;
+  padding:6px 0 4px;
+}
+button{
+  font:inherit; font-weight:700; font-size:1.05rem; color:var(--btn-ink); background:var(--btn);
+  border:0; border-radius:12px; padding:14px 22px; cursor:pointer; min-width:128px;
+  transition:transform .12s ease,filter .15s ease;
+}
+button:hover{ filter:brightness(1.1); }
+button:active{ transform:translateY(1px) scale(.98); }
+button:focus-visible,input:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
+button.primary{ background:var(--accent); color:var(--accent-ink); }
+kbd{
+  font:inherit; font-size:.78rem; font-weight:500; margin-left:8px; padding:2px 8px;
+  border:1px solid currentColor; border-radius:6px; opacity:.7;
+}
+.setting{ display:flex; align-items:center; gap:12px; font-weight:500; }
+.setting output{ min-width:5.5ch; font-weight:700; font-variant-numeric:tabular-nums; }
+input[type=range]{ width:min(220px,40vw); accent-color:var(--accent); }
+input[type=range]:disabled{ opacity:.4; }
+.sr{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+@media (max-width:640px){
+  .clocks{ grid-template-columns:1fr; }
+  .panel{ min-height:150px; }
+  button{ flex:1 1 40%; }
+}
+@media (prefers-reduced-motion:reduce){
+  .panel,.panel.pulse,.panel.low.on .time{ animation:none; transition:none; }
+}
+</style>
+</head>
+<body>
+<main class="clocks">
+  <section class="panel on" id="p0" aria-label="Vit">
+    <svg class="pawn w" viewBox="0 0 48 64" aria-hidden="true"><circle cx="24" cy="13" r="8"/><path d="M18 24H30L28 28C33 32 35 40 36 50H40V58H8V50H12C13 40 15 32 20 28Z"/></svg><div class="name">Vit</div><div class="time" id="t0">10:00</div><div class="state" id="s0"></div><div class="bar" id="b0"></div>
+  </section>
+  <section class="panel" id="p1" aria-label="Svart">
+    <svg class="pawn b" viewBox="0 0 48 64" aria-hidden="true"><circle cx="24" cy="13" r="8"/><path d="M18 24H30L28 28C33 32 35 40 36 50H40V58H8V50H12C13 40 15 32 20 28Z"/></svg><div class="name">Svart</div><div class="time" id="t1">10:00</div><div class="state" id="s1"></div><div class="bar" id="b1"></div>
+  </section>
+</main>
+
+<div class="controls">
+  <button class="primary" id="go" type="button">Starta</button>
+  <button id="sw" type="button">Byt spelare<kbd>mellanslag</kbd></button>
+  <button id="rs" type="button">Nollställ</button>
+  <label class="setting">Tid per spelare
+    <input type="range" id="min" min="1" max="20" step="1" value="10">
+    <output id="minOut" for="min">10 min</output>
+  </label>
+</div>
+<div class="sr" role="status" aria-live="polite" id="live"></div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var names = ["Vit","Svart"];
+  var initial = 10*60*1000;
+  var left = [initial, initial];
+  var active = 0, running = false, over = -1, last = 0, raf = 0;
+
+  function pad(n){ return n < 10 ? "0"+n : ""+n; }
+  function fmt(ms){
+    var d = Math.max(0, ms);
+    if (d < 20000){
+      var tenths = Math.ceil(d/100);
+      return "0:" + pad(Math.floor(tenths/10)) + "." + (tenths % 10);
+    }
+    var s = Math.ceil(d/1000);
+    return Math.floor(s/60) + ":" + pad(s % 60);
+  }
+
+  function render(){
+    for (var i = 0; i < 2; i++){
+      var p = $("p"+i);
+      $("t"+i).textContent = fmt(left[i]);
+      $("b"+i).style.transform = "scaleX(" + Math.max(0, left[i]/initial) + ")";
+      p.classList.toggle("on", active === i && over < 0);
+      p.classList.toggle("out", over === i);
+      p.classList.toggle("low", left[i] > 0 && (left[i] < 30000 || left[i] < initial*0.1));
+      var msg = "";
+      if (over === i) msg = "Tiden är slut";
+      else if (over < 0 && active === i) msg = running ? "Tänker…" : "Tur att börja";
+      $("s"+i).textContent = msg;
+    }
+    $("go").textContent = running ? "Stoppa" : "Starta";
+    $("go").disabled = over >= 0;
+    $("sw").disabled = over >= 0;
+    $("min").disabled = running;
+  }
+
+  function tick(now){
+    if (!running) return;
+    left[active] -= now - last;
+    last = now;
+    if (left[active] <= 0){
+      left[active] = 0; running = false; over = active;
+      $("live").textContent = names[active] + " har ingen tid kvar.";
+      render(); return;
+    }
+    render();
+    raf = requestAnimationFrame(tick);
+  }
+
+  function toggleRun(){
+    if (over >= 0) return;
+    if (running){ running = false; cancelAnimationFrame(raf); }
+    else { running = true; last = performance.now(); raf = requestAnimationFrame(tick); }
+    render();
+  }
+
+  function switchPlayer(){
+    if (over >= 0) return;
+    active = 1 - active;
+    if (running) last = performance.now();
+    var p = $("p"+active);
+    p.classList.remove("pulse"); void p.offsetWidth; p.classList.add("pulse");
+    $("live").textContent = names[active] + " spelar.";
+    render();
+  }
+
+  function reset(){
+    running = false; cancelAnimationFrame(raf);
+    left = [initial, initial]; active = 0; over = -1;
+    render();
+  }
+
+  $("go").addEventListener("click", toggleRun);
+  $("sw").addEventListener("click", switchPlayer);
+  $("rs").addEventListener("click", reset);
+  $("p0").addEventListener("click", function(){ if (active === 0) switchPlayer(); });
+  $("p1").addEventListener("click", function(){ if (active === 1) switchPlayer(); });
+
+  $("min").addEventListener("input", function(e){
+    var m = +e.target.value;
+    $("minOut").textContent = m + " min";
+    initial = m*60*1000;
+    reset();
+  });
+
+  // Mellanslag byter spelare, även om en knapp eller reglaget har fokus.
+  document.addEventListener("keydown", function(e){
+    if (e.code !== "Space") return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+    switchPlayer();
+  });
+  document.addEventListener("keyup", function(e){ if (e.code === "Space") e.preventDefault(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
